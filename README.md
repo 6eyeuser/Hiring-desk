@@ -1,5 +1,7 @@
 # Hiring Desk
 
+**Live demo:** [hiring-desk-frontend.vercel.app](https://hiring-desk-frontend.vercel.app/login?next=%2Fapp)
+
 A recruitment tracker with an assistant that answers from live data and uploaded policy documents, cites its sources, admits when it does not know, and never changes anything without an explicit yes.
 
 Three things it does well:
@@ -50,7 +52,7 @@ DEBUG=false
 ALLOWED_HOSTS=
 DATABASE_URL=
 CORS_ALLOWED_ORIGINS=
-LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_BASE_URL=[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)
 LLM_API_KEY=
 LLM_MODEL=openai/gpt-oss-120b
 LLM_MAX_TOKENS=1500
@@ -112,7 +114,6 @@ docs/        architecture, decisions, API reference, evaluation
 - Image-only PDFs are rejected rather than OCR'd.
 - Media is stored on the local filesystem. A deployment needs a persistent disk or object storage.
 - The eval has not been run against a live model in this environment.
-- There is no live deployment URL yet; the app runs locally as described above.
 
 ## Screenshots
 
