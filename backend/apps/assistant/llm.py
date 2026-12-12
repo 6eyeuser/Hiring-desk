@@ -115,12 +115,31 @@ class OpenAICompatibleModel:
             response = self._create(kwargs)
         except BadRequestError as exc:
             # Groq rejects a whole request when the model generates a tool call it
-            # cannot validate. Retry that step without tools so the gathered
-            # context still becomes an answer instead of a failed turn.
-            if "tools" not in kwargs or "tool call validation failed" not in str(exc):
+            # cannot validate, and asking for tool_choice="none" can be rejected
+            # again when the model insists on calling one. Retry that step with no
+            # tools at all so the gathered context still becomes an answer.
+            if "tools" not in kwargs:
                 raise ProviderUnavailable("bad_request", str(exc), retryable=False) from exc
-            kwargs["tool_choice"] = "none"
-            response = self._create(kwargs)
+            logger.info("LLM rejected the tool call (%s); retrying without tools", exc)
+            fallback = dict(kwargs)
+            fallback.pop("tools", None)
+            fallback.pop("tool_choice", None)
+            fallback["messages"] = [
+                *messages,
+                {
+                    "role": "system",
+                    "content": (
+                        "Tool use is unavailable for this step. Reply with the final JSON "
+                        "answer now and do not emit any tool calls."
+                    ),
+                },
+            ]
+            try:
+                response = self._create(fallback)
+            except BadRequestError as retry_exc:
+                raise ProviderUnavailable(
+                    "bad_request", str(retry_exc), retryable=False
+                ) from retry_exc
         message = response.choices[0].message
         calls = [
             ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)

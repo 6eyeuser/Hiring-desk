@@ -681,15 +681,19 @@ class Command(BaseCommand):
             services.move_candidate_stage(first, Candidate.Stage.INTERVIEW, recruiter)
 
         document = Document.objects.filter(title="Leave and Notice Policy").first()
-        if document is None:
-            pdf_path = (
-                Path(settings.BASE_DIR).parent / "sample-data" / "leave_and_notice_policy.pdf"
-            )
-            document = Document(
-                title="Leave and Notice Policy",
-                kind=Document.Kind.POLICY,
-                uploaded_by=admin,
-            )
+        pdf_path = Path(settings.BASE_DIR).parent / "sample-data" / "leave_and_notice_policy.pdf"
+        # Uploads live on the container disk, which free hosts reset on restart, so
+        # re-create the file whenever the row survives without it.
+        file_missing = document is not None and not (
+            document.file and document.file.storage.exists(document.file.name)
+        )
+        if document is None or file_missing:
+            if document is None:
+                document = Document(
+                    title="Leave and Notice Policy",
+                    kind=Document.Kind.POLICY,
+                    uploaded_by=admin,
+                )
             document.file.save(
                 "leave_and_notice_policy.pdf", ContentFile(pdf_path.read_bytes()), save=True
             )
