@@ -1,0 +1,26 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.63em;
+  font-size: inherit;
+  line-height: 1;
+}
+
+.wordmark__tile {
+  display: grid;
+  place-items: center;
+  width: 1.49em;
+  height: 1.49em;
+  background: var(--ink);
+  border-radius: 0.4em;
+  flex: none;
+}
+
+.wordmark__text {
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  white-space: nowrap;
+}
