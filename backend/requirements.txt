@@ -8,6 +8,7 @@ factory_boy==3.3.3
 gunicorn==27.0.1
 openai==3.66.0
 pillow==13.0.0
+psycopg[binary]==3.2.13
 PyJWT==2.15.1
 pypdf==7.3.1
 pytest==9.2.0
