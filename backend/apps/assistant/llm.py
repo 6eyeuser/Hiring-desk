@@ -120,26 +120,32 @@ class OpenAICompatibleModel:
             # tools at all so the gathered context still becomes an answer.
             if "tools" not in kwargs:
                 raise ProviderUnavailable("bad_request", str(exc), retryable=False) from exc
-            logger.info("LLM rejected the tool call (%s); retrying without tools", exc)
-            fallback = dict(kwargs)
-            fallback.pop("tools", None)
-            fallback.pop("tool_choice", None)
-            fallback["messages"] = [
-                *messages,
-                {
-                    "role": "system",
-                    "content": (
-                        "Tool use is unavailable for this step. Reply with the final JSON "
-                        "answer now and do not emit any tool calls."
-                    ),
-                },
-            ]
+            # Malformed tool calls are often a single bad sample, so try the same
+            # request once more before giving up on tools for this step.
+            logger.info("LLM rejected the tool call (%s); retrying", exc)
             try:
-                response = self._create(fallback)
-            except BadRequestError as retry_exc:
-                raise ProviderUnavailable(
-                    "bad_request", str(retry_exc), retryable=False
-                ) from retry_exc
+                response = self._create(kwargs)
+            except BadRequestError:
+                logger.info("LLM rejected the tool call twice; retrying without tools")
+                fallback = dict(kwargs)
+                fallback.pop("tools", None)
+                fallback.pop("tool_choice", None)
+                fallback["messages"] = [
+                    *messages,
+                    {
+                        "role": "system",
+                        "content": (
+                            "Tool use is unavailable for this step. Reply with the final "
+                            "JSON answer now and do not emit any tool calls."
+                        ),
+                    },
+                ]
+                try:
+                    response = self._create(fallback)
+                except BadRequestError as retry_exc:
+                    raise ProviderUnavailable(
+                        "bad_request", str(retry_exc), retryable=False
+                    ) from retry_exc
         message = response.choices[0].message
         calls = [
             ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)
